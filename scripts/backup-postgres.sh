@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 if [[ -f .env ]]; then
   set -a
   # shellcheck disable=SC1091
-  source .env
+  source <(sed 's/\r$//' .env)
   set +a
 fi
 BACKUP_DIR="${1:-backups}"

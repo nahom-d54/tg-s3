@@ -16,7 +16,7 @@ fi
 if [[ -f .env ]]; then
   set -a
   # shellcheck disable=SC1091
-  source .env
+  source <(sed 's/\r$//' .env)
   set +a
 fi
 if [[ "${FORCE:-0}" != "1" ]]; then

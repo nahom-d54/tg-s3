@@ -9,7 +9,7 @@ fi
 if [[ -f .env ]]; then
   set -a
   # shellcheck disable=SC1091
-  source .env
+  source <(sed 's/\r$//' .env)
   set +a
 fi
 docker compose run --rm --no-deps -T server /usr/local/bin/tg-s3-keygen
