@@ -184,6 +184,13 @@ func NewManager(opts ManagerOptions) *Manager {
 
 // Start begins background clients for all active accounts.
 func (m *Manager) Start(ctx context.Context) error {
+	// Interactive login sessions live in memory only; pending rows left by a
+	// previous process can never be completed and would otherwise linger.
+	if _, err := m.pool.Exec(ctx, `
+		DELETE FROM telegram_accounts
+		WHERE status = 'pending' AND session_encrypted IS NULL`); err != nil {
+		return fmt.Errorf("clean stale pending telegram accounts: %w", err)
+	}
 	rows, err := m.pool.Query(ctx, `
 		SELECT id, label FROM telegram_accounts
 		WHERE status = 'active' AND session_encrypted IS NOT NULL
@@ -400,10 +407,7 @@ func (m *Manager) pickRuntime(ctx context.Context) (*runtime, error) {
 			return rt, nil
 		}
 		if err == nil {
-			err = rt.waitReady(context.Background())
-			if err == nil && rt.connected.Load() {
-				return rt, nil
-			}
+			err = errors.New("telegram account is disconnected")
 		}
 		lastErr = err
 	}

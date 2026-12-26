@@ -39,6 +39,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{
 		"status":  "ok",
 		"time":    time.Now().UTC(),
+		"version": s.Version,
 		"backend": s.BackendName,
 		"storage_encryption": map[string]any{
 			"enabled":   s.EncryptionEnabled,
@@ -621,5 +622,3 @@ func (s *Server) handlePresign(w http.ResponseWriter, r *http.Request) {
 		"expires_at": time.Now().UTC().Add(time.Duration(req.ExpiresSeconds) * time.Second),
 	})
 }
-
-var _ = json.Valid

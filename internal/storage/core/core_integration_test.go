@@ -319,6 +319,17 @@ func TestPutGetRangeOverwriteAndListing(t *testing.T) {
 	if _, err := env.service.ListObjectsV2(ctx, core.ListObjectsInput{BucketName: "test-bucket", ContinuationToken: "not-base64!!"}); !errors.Is(err, core.ErrInvalidContinuation) {
 		t.Fatalf("expected invalid continuation, got %v", err)
 	}
+	// LIKE/ESCAPE handling for special prefix characters.
+	for _, k := range []string{"special/a%b", "special/a_b", "special/aXb"} {
+		mustPut(t, env.service, "test-bucket", k, []byte("special"))
+	}
+	special, err := env.service.ListObjectsV2(ctx, core.ListObjectsInput{BucketName: "test-bucket", Prefix: "special/a%"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(special.Objects) != 1 || special.Objects[0].Key != "special/a%b" {
+		t.Fatalf("special prefix result = %+v", special.Objects)
+	}
 
 	// Delete hides object immediately, cleanup removes files.
 	deleted, err := env.service.DeleteObject(ctx, "test-bucket", "c")

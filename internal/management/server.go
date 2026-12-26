@@ -41,6 +41,7 @@ type Server struct {
 	EncryptionKeyID     string
 	Logger              *slog.Logger
 	Metrics             *observability.Metrics
+	Version             string
 }
 
 // Handler builds the management HTTP handler.

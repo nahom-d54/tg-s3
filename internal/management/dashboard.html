@@ -146,19 +146,18 @@
             <input id="loginPhone" placeholder="+15551234567" required>
             <button class="accent" type="submit">Send login code</button>
           </div>
-          <div id="loginStep" style="display:none">
-            <div class="row">
-              <input id="loginCode" placeholder="Telegram login code" autocomplete="one-time-code">
-              <button type="submit" id="codeBtn" form="loginCodeForm">Submit code</button>
-            </div>
-            <form id="loginCodeForm" class="row" style="display:none"></form>
-            <form id="loginPassForm" class="row" style="display:none">
-              <input id="loginPassword" type="password" placeholder="Two-factor password" autocomplete="current-password">
-              <button type="submit">Submit password</button>
-            </form>
-            <div id="loginHint" class="muted"></div>
-          </div>
         </form>
+        <div id="loginStep" style="display:none;margin-top:.4rem">
+          <div class="row">
+            <input id="loginCode" placeholder="Telegram login code" autocomplete="one-time-code">
+            <button type="button" id="codeBtn">Submit code</button>
+          </div>
+          <div class="row" id="passRow" style="display:none">
+            <input id="loginPassword" type="password" placeholder="Two-factor password" autocomplete="current-password">
+            <button type="button" id="passBtn">Submit password</button>
+          </div>
+          <div id="loginHint" class="muted"></div>
+        </div>
       </details>
     </section>
 
@@ -434,29 +433,31 @@ $('loginForm').addEventListener('submit', async (e) => {
     pendingLoginToken = res.token;
     $('loginStep').style.display = '';
     $('loginHint').textContent = res.state === 'code_required' ? 'Telegram sent a login code.' : (res.hint ? 'Hint: ' + res.hint : '');
-    $('loginPassForm').style.display = res.state === 'password_required' ? 'flex' : 'none';
+    $('passRow').style.display = res.state === 'password_required' ? 'flex' : 'none';
     toast('Login session started (' + res.state + ')');
   } catch (err) { toast(err.message, true); }
 });
 
-$('loginCodeForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function submitCode() {
   if (!pendingLoginToken) { toast('Start a login first', true); return; }
   try {
     const res = await api('/api/v1/telegram/login/code', {method: 'POST', body: {token: pendingLoginToken, code: $('loginCode').value.trim()}});
+    $('loginCode').value = '';
     await loginProgress(res);
   } catch (err) { toast(err.message, true); }
-});
+}
 
-$('loginPassForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function submitPassword() {
   if (!pendingLoginToken) { toast('Start a login first', true); return; }
   try {
     const res = await api('/api/v1/telegram/login/password', {method: 'POST', body: {token: pendingLoginToken, password: $('loginPassword').value}});
     $('loginPassword').value = '';
     await loginProgress(res);
   } catch (err) { toast(err.message, true); }
-});
+}
+
+$('codeBtn').addEventListener('click', submitCode);
+$('passBtn').addEventListener('click', submitPassword);
 
 async function loginProgress(res) {
   if (res.state === 'connected') {
@@ -468,7 +469,7 @@ async function loginProgress(res) {
     return;
   }
   $('loginHint').textContent = res.hint ? 'Hint: ' + res.hint : 'Additional login step required.';
-  $('loginPassForm').style.display = res.state === 'password_required' ? 'flex' : 'none';
+  $('passRow').style.display = res.state === 'password_required' ? 'flex' : 'none';
   toast('Next login step: ' + res.state);
 }
 
@@ -493,9 +494,11 @@ $('jobs').addEventListener('click', async (e) => {
     await loadAll();
   } catch (err) { toast(err.message, true); }
 });
-// Keep submit handlers accessible for code-step submission via Enter.
 $('loginCode').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); $('loginCodeForm').dispatchEvent(new Event('submit', {cancelable: true})); }
+  if (e.key === 'Enter') { e.preventDefault(); submitCode(); }
+});
+$('loginPassword').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); submitPassword(); }
 });
 </script>
 </body>

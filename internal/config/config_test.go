@@ -61,6 +61,24 @@ func TestLoadEncryptionDisabled(t *testing.T) {
 	}
 }
 
+func TestDisableEncryptionByFlagOnly(t *testing.T) {
+	setBaseEnv(t)
+	t.Setenv("STORAGE_ENCRYPTION_ENABLED", "false")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.StorageEncryptionEnabled {
+		t.Fatal("expected encryption disabled")
+	}
+	if len(cfg.StorageEncryptionKey) != 32 {
+		t.Fatal("existing STORAGE_ENCRYPTION_KEY should still load for legacy decryption and secrets derivation")
+	}
+	if !cfg.SecretsKeyFallback || len(cfg.SecretsEncryptionKey) != 32 {
+		t.Fatal("SECRETS_ENCRYPTION_KEY fallback should still apply when only the enabled flag is flipped")
+	}
+}
+
 func TestLoadEncryptionEnabledRequiresKey(t *testing.T) {
 	setBaseEnv(t)
 	t.Setenv("STORAGE_ENCRYPTION_KEY", "")

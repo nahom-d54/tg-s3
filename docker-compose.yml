@@ -1,0 +1,86 @@
+name: tg-s3
+
+x-app-build: &app-build
+  image: tg-s3:${TGS3_TAG:-local}
+  build:
+    context: .
+    args:
+      VERSION: ${TGS3_TAG:-dev}
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-tgs3}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:-tgs3}?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tgs3}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-tgs3}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tgs3} -d ${POSTGRES_DB:-tgs3}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *app-build
+    command: ["/usr/local/bin/tg-s3-migrate", "up"]
+    env_file: [".env"]
+    environment:
+      <<: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  server:
+    <<: *app-build
+    command: ["/usr/local/bin/tg-s3-server"]
+    env_file: [".env"]
+    environment:
+      <<: *app-env
+      S3_ADDR: ":9000"
+      MANAGEMENT_ADDR: ":9001"
+    ports:
+      - "${S3_PORT:-9000}:9000"
+      - "${MANAGEMENT_PORT:-9001}:9001"
+    volumes:
+      - staging:/data/staging
+      - objects:/data/objects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:9001/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    <<: *app-build
+    command: ["/usr/local/bin/tg-s3-worker"]
+    env_file: [".env"]
+    environment:
+      <<: *app-env
+    volumes:
+      - staging:/data/staging
+      - objects:/data/objects
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  staging:
+  objects:

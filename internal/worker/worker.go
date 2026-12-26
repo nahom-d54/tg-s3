@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nahom/tg-s3/internal/jobs"
+	"github.com/nahom/tg-s3/internal/observability"
 	"github.com/nahom/tg-s3/internal/security"
 	"github.com/nahom/tg-s3/internal/storage/core"
 )
@@ -28,6 +29,7 @@ type WorkerOptions struct {
 	LeaseDuration     time.Duration
 	ExpireSweep       time.Duration
 	ReconcileInterval time.Duration
+	Metrics           *observability.Metrics
 }
 
 // Worker executes durable jobs and performs periodic maintenance.
@@ -41,6 +43,7 @@ type Worker struct {
 	expireSweep       time.Duration
 	reconcileInterval time.Duration
 	workerID          string
+	metrics           *observability.Metrics
 	wg                sync.WaitGroup
 }
 
@@ -71,6 +74,7 @@ func NewWorker(opts WorkerOptions) *Worker {
 		expireSweep:       opts.ExpireSweep,
 		reconcileInterval: opts.ReconcileInterval,
 		workerID:          fmt.Sprintf("%s-%d-%s", host, os.Getpid(), token),
+		metrics:           opts.Metrics,
 	}
 }
 
@@ -159,10 +163,17 @@ func (w *Worker) process(parent context.Context, job *jobs.Job) {
 	defer resultCancel()
 	if runErr != nil {
 		log.Warn("job failed", "error", runErr.Error())
+		if w.metrics != nil {
+			w.metrics.JobRuns.WithLabelValues(job.Type, "failure").Inc()
+			w.metrics.WorkerJobFailures.Inc()
+		}
 		if err := w.queue.Fail(resultCtx, job.ID, w.workerID, job.Attempts, job.MaxAttempts, runErr); err != nil {
 			log.Error("record job failure failed", "error", err.Error())
 		}
 		return
+	}
+	if w.metrics != nil {
+		w.metrics.JobRuns.WithLabelValues(job.Type, "success").Inc()
 	}
 	if err := w.queue.Complete(resultCtx, job.ID, w.workerID); err != nil {
 		log.Error("complete job failed", "error", err.Error())

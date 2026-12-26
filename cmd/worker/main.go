@@ -62,6 +62,7 @@ func run() error {
 		LeaseDuration:     cfg.JobLeaseDuration,
 		ExpireSweep:       cfg.ExpireSweepInterval,
 		ReconcileInterval: cfg.ReconcileInterval,
+		Metrics:           comps.Metrics,
 	})
 	return w.Run(ctx)
 }

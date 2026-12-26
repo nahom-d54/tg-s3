@@ -17,6 +17,7 @@ import (
 	"github.com/nahom/tg-s3/internal/management"
 	"github.com/nahom/tg-s3/internal/observability"
 	"github.com/nahom/tg-s3/internal/s3"
+	"github.com/nahom/tg-s3/internal/version"
 )
 
 func main() {
@@ -85,6 +86,7 @@ func run() error {
 		EncryptionKeyID:     comps.Keyring.KeyID(),
 		Logger:              logger.With("service", "management"),
 		Metrics:             comps.Metrics,
+		Version:             version.Version,
 	}
 	mgmtHTTP := &http.Server{
 		Addr:              cfg.ManagementAddr,
@@ -94,6 +96,7 @@ func run() error {
 	}
 
 	logger.Info("tg-s3 server starting",
+		"version", version.Version,
 		"s3_addr", cfg.S3Addr,
 		"management_addr", cfg.ManagementAddr,
 		"public_s3_endpoint", cfg.PublicS3Endpoint,
