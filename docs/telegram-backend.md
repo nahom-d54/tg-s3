@@ -124,21 +124,55 @@ API details over time.
   becomes unauthorized, mark it revoked and log in again; do not attempt to
   reuse credentials from logs.
 
-## Concurrency and limits
+## Flood waits and retry behavior
 
-- `TELEGRAM_MAX_CONCURRENT_TRANSFERS` bounds concurrent Telegram adapter
-  operations (uploads, downloads, deletes, channel provisioning) across the
-  process.
-- Retries/backoff for chunk uploads are implemented by the core with the same
-  idempotency key. The `gotd` client handles reconnection and flood-wait retry
-  for RPC calls; transient transfer failures surface with retry attempts logged
-  (without sensitive data).
+- **File transfer RPCs** (`upload.saveFilePart`, `upload.saveBigFilePart`,
+  `upload.getFile`): the `gotd` uploader/downloader handles `FLOOD_WAIT` by
+  sleeping the server-requested duration and retrying, respecting context
+  cancellation. The uploader also uses upload connection pools/serialization to
+  avoid transport flood (`-429`) behavior.
+- **tg-s3 control RPCs**: channel creation/lookup, `messages.sendMedia`,
+  `channels.getMessages`, `channels.deleteMessages`, login/auth steps
+  (`auth.sendCode`, `auth.signIn`, `auth.checkPassword`), self lookup, account
+  status checks, and logout are wrapped by an internal
+  `rpcWithFloodWait` helper. When Telegram returns `FLOOD_WAIT_<n>` or
+  `FLOOD_PREMIUM_WAIT_<n>`, tg-s3 does not retry early: it waits at least the
+  requested duration (gotd's waiter adds a 1-second margin), retries the same
+  call afterward, logs a structured warning with `operation`, `wait_seconds`,
+  and `attempt`, and stops immediately if the request/job context is cancelled
+  or times out. It does not attempt account rotation or flood-wait evasion.
+- **Non-flood backend failures** (connection resets, temporary RPC errors) are
+  retried by the storage core with exponential backoff
+  (`STORAGE_BACKEND_MAX_ATTEMPTS`, `STORAGE_BACKEND_RETRY_BASE_DELAY`) using
+  deterministic idempotency keys (`random_id` for Telegram documents) so
+  uncertain sends do not create duplicates.
+- **Timeouts vs. wait duration**: login steps and account health/revoke checks
+  run under bounded contexts (60s login steps, 15s health/revoke); long
+  Telegram flood waits exceeding those contexts fail with a timeout/cancelled
+  error rather than hanging forever. S3 requests are bounded by the client's
+  connection cancellation and optional `S3_REQUEST_TIMEOUT`; worker jobs are
+  bounded by job lease/heartbeat and process shutdown. If Telegram requests a
+  wait longer than your client timeout, clients see a timeout and can retry
+  later once the wait expires.
 - Multiple server/worker processes sharing the same Telegram account/session
   is supported for simple single-node Compose usage with limits, but sharing
   one MTProto session across many concurrent processes is not a tested scale
   pattern. Two processes (one server, one worker) each start a client from the
   stored session; if Telegram conflicts arise, prefer running cleanup/verify
   workloads with a single active process or split accounts later.
+
+## Concurrency and limits
+
+- `TELEGRAM_MAX_CONCURRENT_TRANSFERS` bounds concurrent Telegram adapter
+  operations (uploads, downloads, deletes, channel provisioning) across the
+  process.
+- Non-flood transient chunk upload failures are retried by the core with the
+  same deterministic idempotency key; retry attempts are logged without
+  sensitive data.
+- Multiple server/worker processes sharing the same Telegram account/session
+  is supported for simple single-node Compose usage with limits, but sharing
+  one MTProto session across many concurrent processes is not a tested scale
+  pattern.
 
 ## Platform risks and terms
 

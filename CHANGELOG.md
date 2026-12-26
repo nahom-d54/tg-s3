@@ -58,6 +58,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`,
   `AGENTS.md`, and this changelog.
 
+### Fixed
+
+- Telegram adapter now honors server-requested `FLOOD_WAIT` /
+  `FLOOD_PREMIUM_WAIT` durations for control-plane RPCs (channel create/check,
+  message send/fetch/delete, login/auth steps, self lookup, health check, and
+  logout) instead of retrying before the wait elapsed; waits respect context
+  cancellation and are logged with operation, wait seconds, and attempt count.
+  MTProto file chunk upload/download flood waits remain handled internally by
+  gotd.
+
 ### Security
 
 - S3 secret access keys and Telegram MTProto sessions/phone numbers are always

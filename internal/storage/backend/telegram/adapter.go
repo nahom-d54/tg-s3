@@ -84,10 +84,15 @@ func (a *Adapter) ProvisionChannel(ctx context.Context, bucketID, bucketName str
 	title := truncateRunes(fmt.Sprintf("tg-s3 %s %s", bucketName, shortID), 120)
 	about := truncateRunes(fmt.Sprintf("tg-s3 storage channel for bucket %s (%s)", bucketName, bucketID), 250)
 
-	res, err := rt.client.API().ChannelsCreateChannel(ctx, &tg.ChannelsCreateChannelRequest{
-		Broadcast: true,
-		Title:     title,
-		About:     about,
+	var res tg.UpdatesClass
+	err = rpcWithFloodWait(ctx, a.logger, "channels.createChannel", func(ctx context.Context) error {
+		var callErr error
+		res, callErr = rt.client.API().ChannelsCreateChannel(ctx, &tg.ChannelsCreateChannelRequest{
+			Broadcast: true,
+			Title:     title,
+			About:     about,
+		})
+		return callErr
 	})
 	if err != nil {
 		return backend.Channel{}, fmt.Errorf("telegram create channel: %w", err)
@@ -147,11 +152,16 @@ func (a *Adapter) PutObject(ctx context.Context, in backend.PutInput) (backend.P
 		ForceFile:  true,
 		Attributes: []tg.DocumentAttributeClass{&tg.DocumentAttributeFilename{FileName: fileName}},
 	}
-	sendRes, err := rt.client.API().MessagesSendMedia(ctx, &tg.MessagesSendMediaRequest{
-		Peer:     &tg.InputPeerChannel{ChannelID: chID, AccessHash: accessHash},
-		Media:    media,
-		Message:  caption,
-		RandomID: randomID,
+	var sendRes tg.UpdatesClass
+	err = rpcWithFloodWait(ctx, a.logger, "messages.sendMedia", func(ctx context.Context) error {
+		var callErr error
+		sendRes, callErr = rt.client.API().MessagesSendMedia(ctx, &tg.MessagesSendMediaRequest{
+			Peer:     &tg.InputPeerChannel{ChannelID: chID, AccessHash: accessHash},
+			Media:    media,
+			Message:  caption,
+			RandomID: randomID,
+		})
+		return callErr
 	})
 	if err != nil {
 		return backend.PutResult{}, fmt.Errorf("telegram send document message: %w", err)
@@ -261,9 +271,12 @@ func (a *Adapter) DeleteObject(ctx context.Context, ref backend.Reference) error
 		}
 		return err
 	}
-	_, err = rt.client.API().ChannelsDeleteMessages(ctx, &tg.ChannelsDeleteMessagesRequest{
-		Channel: &tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
-		ID:      []int{msgID},
+	err = rpcWithFloodWait(ctx, a.logger, "channels.deleteMessages", func(ctx context.Context) error {
+		_, callErr := rt.client.API().ChannelsDeleteMessages(ctx, &tg.ChannelsDeleteMessagesRequest{
+			Channel: &tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
+			ID:      []int{msgID},
+		})
+		return callErr
 	})
 	if err != nil {
 		if errors.Is(mapTelegramLookupError(err), backend.ErrChannelNotFound) || errors.Is(mapTelegramLookupError(err), backend.ErrNotFound) {
@@ -289,8 +302,13 @@ func (a *Adapter) CheckChannel(ctx context.Context, ch backend.Channel) error {
 	if err != nil {
 		return err
 	}
-	res, err := rt.client.API().ChannelsGetChannels(ctx, []tg.InputChannelClass{
-		&tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
+	var res tg.MessagesChatsClass
+	err = rpcWithFloodWait(ctx, a.logger, "channels.getChannels", func(ctx context.Context) error {
+		var callErr error
+		res, callErr = rt.client.API().ChannelsGetChannels(ctx, []tg.InputChannelClass{
+			&tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
+		})
+		return callErr
 	})
 	if err != nil {
 		return mapTelegramLookupError(err)
@@ -366,9 +384,14 @@ func (a *Adapter) resolveReference(ctx context.Context, ref backend.Reference) (
 }
 
 func (m *Manager) fetchDocument(ctx context.Context, rt *runtime, chID, accessHash int64, msgID int) (*tg.Document, error) {
-	res, err := rt.client.API().ChannelsGetMessages(ctx, &tg.ChannelsGetMessagesRequest{
-		Channel: &tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
-		ID:      []tg.InputMessageClass{&tg.InputMessageID{ID: msgID}},
+	var res tg.MessagesMessagesClass
+	err := rpcWithFloodWait(ctx, m.logger, "channels.getMessages", func(ctx context.Context) error {
+		var callErr error
+		res, callErr = rt.client.API().ChannelsGetMessages(ctx, &tg.ChannelsGetMessagesRequest{
+			Channel: &tg.InputChannel{ChannelID: chID, AccessHash: accessHash},
+			ID:      []tg.InputMessageClass{&tg.InputMessageID{ID: msgID}},
+		})
+		return callErr
 	})
 	if err != nil {
 		return nil, mapTelegramLookupError(err)

@@ -196,7 +196,9 @@ Prometheus metrics (`GET /metrics` on management port):
   `tgs3_s3_errors_total{code}`,
   `tgs3_s3_request_bytes_total`,
   `tgs3_s3_response_bytes_total`
-- `tgs3_jobs_total{type,result}`, `tgs3_job_failures_total`
+- Listable `tgs3_jobs_total{type,result}`, `tgs3_job_failures_total` metrics and
+  structured worker logs (including Telegram flood-wait warnings with
+  operation and wait duration)
 - Go runtime/process collectors
 
 Operational counters (`GET /api/v1/status`): bucket/object/degraded/upload

@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/auth"
+	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -527,7 +528,12 @@ func (m *Manager) StartLogin(ctx context.Context, label, phone string) (LoginSes
 	}
 
 	startCtx, startCancel := context.WithTimeout(ctx, 60*time.Second)
-	state, err := p.authSess.Start(startCtx)
+	var state auth.State
+	err = rpcWithFloodWait(startCtx, m.logger, "auth.sendCode", func(ctx context.Context) error {
+		var callErr error
+		state, callErr = p.authSess.Start(ctx)
+		return callErr
+	})
 	startCancel()
 	if err != nil {
 		cancel()
@@ -590,7 +596,12 @@ func (m *Manager) SubmitCode(ctx context.Context, token, code string) (LoginSess
 		return LoginSession{}, errors.New("login code is required")
 	}
 	callCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	state, err := p.authSess.Code(callCtx, strings.TrimSpace(code))
+	var state auth.State
+	err = rpcWithFloodWait(callCtx, m.logger, "auth.signIn", func(ctx context.Context) error {
+		var callErr error
+		state, callErr = p.authSess.Code(ctx, strings.TrimSpace(code))
+		return callErr
+	})
 	cancel()
 	if err != nil {
 		return LoginSession{}, sanitizeAuthError(err)
@@ -621,7 +632,12 @@ func (m *Manager) SubmitPassword(ctx context.Context, token, password string) (L
 		return LoginSession{}, errors.New("password is required")
 	}
 	callCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	state, err := p.authSess.Password(callCtx, auth.PasswordHashFor([]byte(password)))
+	var state auth.State
+	err = rpcWithFloodWait(callCtx, m.logger, "auth.checkPassword", func(ctx context.Context) error {
+		var callErr error
+		state, callErr = p.authSess.Password(ctx, auth.PasswordHashFor([]byte(password)))
+		return callErr
+	})
 	cancel()
 	if err != nil {
 		return LoginSession{}, sanitizeAuthError(err)
@@ -640,7 +656,12 @@ func (m *Manager) SubmitPassword(ctx context.Context, token, password string) (L
 func (m *Manager) finalizeLogin(ctx context.Context, p *pendingLogin) (LoginSession, error) {
 	callCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	user, err := p.client.Self(callCtx)
+	var user *tg.User
+	err := rpcWithFloodWait(callCtx, m.logger, "users.getSelf", func(ctx context.Context) error {
+		var callErr error
+		user, callErr = p.client.Self(ctx)
+		return callErr
+	})
 	if err != nil {
 		return LoginSession{}, fmt.Errorf("verify telegram login: %w", sanitizeAuthError(err))
 	}
@@ -800,8 +821,20 @@ func (m *Manager) RevokeAccount(ctx context.Context, accountID uuid.UUID) error 
 	if rt != nil {
 		callCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		_ = rt.waitReady(callCtx)
-		if status, err := rt.client.Auth().Status(callCtx); err == nil && status.Authorized {
-			_, _ = rt.client.LogOut(callCtx)
+		authorized := false
+		_ = rpcWithFloodWait(callCtx, m.logger, "auth.status", func(ctx context.Context) error {
+			status, callErr := rt.client.Auth().Status(ctx)
+			if callErr != nil {
+				return callErr
+			}
+			authorized = status.Authorized
+			return nil
+		})
+		if authorized {
+			_ = rpcWithFloodWait(callCtx, m.logger, "auth.logOut", func(ctx context.Context) error {
+				_, callErr := rt.client.LogOut(ctx)
+				return callErr
+			})
 		}
 		cancel()
 	}
@@ -867,7 +900,12 @@ func (m *Manager) HealthCheckAccount(ctx context.Context, accountID uuid.UUID) e
 	if err := rt.waitReady(waitCtx); err != nil {
 		return err
 	}
-	status, err := rt.client.Auth().Status(waitCtx)
+	var status *auth.Status
+	err := rpcWithFloodWait(waitCtx, m.logger, "auth.status", func(ctx context.Context) error {
+		var callErr error
+		status, callErr = rt.client.Auth().Status(ctx)
+		return callErr
+	})
 	if err != nil {
 		return err
 	}
@@ -912,6 +950,9 @@ func sanitizeAuthError(err error) error {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return errors.New("Telegram request timed out")
+	}
+	if errors.Is(err, context.Canceled) {
+		return errors.New("Telegram request cancelled")
 	}
 	return err
 }
