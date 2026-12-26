@@ -1,0 +1,176 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Vet and test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tgs3
+          POSTGRES_PASSWORD: tgs3
+          POSTGRES_DB: tgs3
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tgs3 -d tgs3"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [[ -n "$unformatted" ]]; then
+            echo "The following files are not gofmt-formatted:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: Test (unit + PostgreSQL integration)
+        env:
+          TEST_DATABASE_URL: postgres://tgs3:tgs3@localhost:5432/tgs3?sslmode=disable
+        run: go test -count=1 ./...
+
+  release-binaries:
+    name: Build binaries and publish GitHub Release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Validate tag and extract changelog
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tags must follow vX.Y.Z (optionally with a pre-release suffix), got '$tag'"
+            exit 1
+          fi
+          version="${tag#v}"
+          body="$(bash scripts/extract-changelog.sh "$version" CHANGELOG.md)"
+          if ! printf '%s\n' "$body" | grep -q '[^[:space:]]'; then
+            echo "::error::CHANGELOG.md has no section for '$version'. Promote [Unreleased] before tagging (see CONTRIBUTING.md)."
+            exit 1
+          fi
+          printf '%s\n' "$body" > release-notes.md
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y zip
+      - name: Build cross-platform binaries and archives
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          mkdir -p dist
+          ldflags="-s -w -X github.com/nahom/tg-s3/internal/version.Version=${RELEASE_TAG}"
+          targets=(
+            "linux amd64"
+            "linux arm64"
+            "darwin amd64"
+            "darwin arm64"
+            "windows amd64"
+          )
+          for target in "${targets[@]}"; do
+            read -r goos goarch <<< "$target"
+            name="tg-s3_${version}_${goos}_${goarch}"
+            out="dist/${name}"
+            mkdir -p "$out"
+            ext=""
+            if [[ "$goos" == "windows" ]]; then
+              ext=".exe"
+            fi
+            for bin in server worker migrate keygen manifest-export; do
+              echo "Building ${name}/tg-s3-${bin}${ext}"
+              CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+                go build -trimpath -ldflags "$ldflags" \
+                -o "${out}/tg-s3-${bin}${ext}" "./cmd/${bin}"
+            done
+            cp README.md LICENSE CHANGELOG.md "$out/"
+            if [[ "$goos" == "windows" ]]; then
+              (cd dist && zip -qr "${name}.zip" "${name}")
+            else
+              tar -C dist -czf "dist/${name}.tar.gz" "${name}"
+            fi
+            rm -rf "$out"
+          done
+          (cd dist && sha256sum tg-s3_* > SHA256SUMS)
+          ls -lh dist
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/tg-s3_*.tar.gz
+            dist/tg-s3_*.zip
+            dist/SHA256SUMS
+
+  container:
+    name: Build and push container image
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute lowercase image name
+        id: image
+        run: echo "name=ghcr.io/$(printf '%s' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ github.ref_name }}

@@ -1,0 +1,56 @@
+name: Feature request
+description: Suggest an improvement, S3 compatibility feature, or new backend.
+title: "feat: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check the compatibility matrix
+        (`docs/s3-compatibility.md`) and existing issues first. Never include
+        secrets or credentials in feature requests.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is blocking you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior/API/feature you would like. Include S3 client tools or operations involved if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other workarounds, clients, or designs you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - S3 compatibility / gateway
+        - Storage core / chunking / manifests
+        - Encryption (optional object encryption / secrets)
+        - Telegram backend
+        - Filesystem backend
+        - Management API / console
+        - Jobs / worker / reconciliation
+        - Deployment / Docker / docs
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the documentation/compatibility matrix.
+          required: true
+        - label: I understand tg-s3 is experimental and does not aim to implement every S3 feature.
+          required: true
+        - label: I am willing to help implement or test this if possible.
+          required: false

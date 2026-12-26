@@ -264,14 +264,18 @@ internal/
   worker/            worker pool + periodic maintenance
 migrations/          embedded SQL migrations
 docs/                architecture, compatibility, security, operations, recovery
-scripts/             secret generation, PostgreSQL backup/restore
-deploy/              (reserved for deployment examples)
+scripts/             secret generation, changelog extraction, PostgreSQL backup/restore
+deploy/              example rclone/AWS CLI configurations
+.github/             CI + tag-triggered release workflows, issue/PR templates, Dependabot
 docker-compose.yml   single-node deployment
 Dockerfile           multi-stage image with all binaries
 Makefile             build, test, migrate, docker, backup helpers
+CHANGELOG.md         Keep a Changelog history (agents must update Unreleased)
+CONTRIBUTING.md      contribution, coding, review, and release process
+AGENTS.md            rules and mandatory changelog instructions for AI agents
 ```
 
-## Documentation
+## Documentation & community
 
 - [Architecture](docs/architecture.md)
 - [S3 compatibility matrix](docs/s3-compatibility.md)
@@ -280,6 +284,12 @@ Makefile             build, test, migrate, docker, backup helpers
 - [Backups and recovery](docs/backups-and-recovery.md)
 - [Operations, configuration, and management API](docs/operations.md)
 - [Development guide](docs/development.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md)
+- [AI agent instructions](AGENTS.md)
 
 ## Explicit limitations and risks
 
