@@ -30,6 +30,7 @@ import (
 	"github.com/nahom/tg-s3/internal/database"
 	"github.com/nahom/tg-s3/internal/jobs"
 	"github.com/nahom/tg-s3/internal/s3"
+	"github.com/nahom/tg-s3/internal/s3/sigv4"
 	"github.com/nahom/tg-s3/internal/security"
 	"github.com/nahom/tg-s3/internal/storage/backend/filesystem"
 	"github.com/nahom/tg-s3/internal/storage/core"
@@ -326,6 +327,10 @@ func TestS3EndToEndWithAWSSDK(t *testing.T) {
 	if err != nil || len(pref.Contents) != 3 {
 		t.Fatalf("prefix listing: %+v err=%v", pref, err)
 	}
+	v1List, err := c.ListObjects(ctx, &awss3.ListObjectsInput{Bucket: aws.String(bucket), Prefix: aws.String("dir/")})
+	if err != nil || len(v1List.Contents) != 3 {
+		t.Fatalf("ListObjects v1: %+v err=%v", v1List, err)
+	}
 
 	// Multipart upload through the SDK.
 	mp, err := c.CreateMultipartUpload(ctx, &awss3.CreateMultipartUploadInput{
@@ -578,6 +583,24 @@ func TestS3StreamingUploadAndConditionals(t *testing.T) {
 	}
 	if resp := do(nil); resp.StatusCode != http.StatusOK || resp.ContentLength != int64(len(payload)) {
 		t.Fatalf("plain presigned GET: status=%d cl=%d", resp.StatusCode, resp.ContentLength)
+	}
+	// An expired presigned URL is rejected with AccessDenied.
+	expiredURL, err := sigv4.Presign(sigv4.PresignInput{
+		Method: http.MethodGet, Scheme: "https", Host: strings.TrimPrefix(env.server.URL, "https://"),
+		Path: "/stream-bucket/streamed.bin", AccessKeyID: env.accessKey, SecretKey: env.secretKey,
+		Region: "us-east-1", Expires: time.Minute, Now: time.Now().UTC().Add(-2 * time.Minute),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiredResp, err := env.httpClient.Get(expiredURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiredBody, _ := io.ReadAll(expiredResp.Body)
+	expiredResp.Body.Close()
+	if expiredResp.StatusCode != http.StatusForbidden || !strings.Contains(string(expiredBody), "AccessDenied") {
+		t.Fatalf("expired presign status=%d body=%s", expiredResp.StatusCode, expiredBody)
 	}
 }
 
