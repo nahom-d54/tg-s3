@@ -520,11 +520,10 @@ func (w *rangeWriterAt) WriteAt(p []byte, off int64) (int, error) {
 		rel = -start
 		start = 0
 	}
-	if start >= int64(len(w.buf)) {
+	if start >= int64(len(w.buf)) || rel >= int64(len(p)) {
 		return len(p), nil
 	}
-	n := copy(w.buf[start:], p[rel:])
-	_ = n
+	copy(w.buf[start:], p[rel:])
 	return len(p), nil
 }
 

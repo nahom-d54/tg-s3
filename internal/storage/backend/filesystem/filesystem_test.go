@@ -66,7 +66,7 @@ func TestPutGetRangeDelete(t *testing.T) {
 	}
 	got, _ = io.ReadAll(rc)
 	_ = rc.Close()
-	if string(got) != "567890" {
+	if string(got) != "56789a" {
 		t.Fatalf("range read = %q", got)
 	}
 

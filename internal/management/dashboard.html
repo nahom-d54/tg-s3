@@ -353,7 +353,7 @@ function renderAudit(events) {
   $('audit').innerHTML = events.map(e => `<div style="border-top:1px solid var(--line);padding:.45rem 0">
     <div class="mono" style="font-size:.76rem"><strong>${esc(e.action)}</strong></div>
     <div class="muted" style="font-size:.76rem">${esc(e.actor)} · ${esc(e.resource_id)} · ${esc(fmtTime(e.created_at))}</div>
-  </details></div>`).join('').replaceAll('</details>', '');
+  </div>`).join('');
 }
 
 $('authForm').addEventListener('submit', async (e) => {

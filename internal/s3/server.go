@@ -89,7 +89,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if s.log() != nil {
-			level := slog.LevelInfo
+			level := slog.LevelDebug
 			if sw.status >= 500 {
 				level = slog.LevelError
 			} else if sw.status >= 400 {

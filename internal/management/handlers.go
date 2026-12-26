@@ -3,6 +3,7 @@ package management
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -457,13 +458,20 @@ func (s *Server) handleReconcile(w http.ResponseWriter, r *http.Request) {
 		Bucket string `json:"bucket"`
 	}
 	if r.Body != nil {
-		if err := decodeJSON(r, &req); err != nil {
-			// Empty body is allowed.
-			if err.Error() != "invalid JSON body" {
-				writeJSONError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 1<<20+1))
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_request", "could not read request body")
+			return
+		}
+		if len(raw) > 1<<20 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_request", "request body is too large")
+			return
+		}
+		if strings.TrimSpace(string(raw)) != "" {
+			if err := json.Unmarshal(raw, &req); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_request", "invalid JSON body")
 				return
 			}
-			req.Bucket = ""
 		}
 	}
 	var count int

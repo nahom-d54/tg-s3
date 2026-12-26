@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/nahom/tg-s3/internal/testutil"
 	"time"
 
 	"github.com/google/uuid"
@@ -49,6 +51,7 @@ func setupEnv(t *testing.T, encEnabled bool, key []byte) *testEnv {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(pool.Close)
+	testutil.AcquireDBLockForTest(t, pool)
 	if _, err := database.MigrateUp(ctx, pool); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
