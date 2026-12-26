@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/tg-s3-keygen ./cmd/keygen && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/tg-s3-manifest-export ./cmd/manifest-export
 
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata && \
     addgroup -S -g 10001 tg-s3 && \
     adduser -S -D -H -u 10001 -G tg-s3 tg-s3 && \
