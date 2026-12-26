@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tg-s3 operator console</title>
+<style>
+  :root {
+    --bg: #f4f0e6;
+    --panel: #fbf8f1;
+    --ink: #1c2a2a;
+    --muted: #64706c;
+    --line: #d8d0bf;
+    --accent: #0e6b5c;
+    --accent-2: #b4532a;
+    --warn: #9a5b00;
+    --bad: #a02b2b;
+    --good: #1f6b3b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "Segoe UI", sans-serif; line-height: 1.45;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between;
+    padding: 2rem clamp(1rem, 4vw, 3rem) 1.25rem; border-bottom: 2px solid var(--ink);
+    background: linear-gradient(120deg, #f4f0e6 60%, #e8efe8);
+  }
+  h1 { font-family: var(--serif); font-size: clamp(1.8rem, 3.5vw, 2.7rem); margin: 0; letter-spacing: -0.02em; }
+  .sub { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-top: .35rem; }
+  .authbar { display: flex; gap: .5rem; align-items: center; }
+  input, button, select {
+    font: inherit; border: 1px solid var(--ink); background: var(--panel); color: var(--ink);
+    padding: .45rem .65rem; border-radius: 2px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { cursor: pointer; font-family: var(--mono); font-size: .82rem; }
+  button.primary { background: var(--ink); color: #f7f4ea; }
+  button.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.danger { color: var(--bad); border-color: var(--bad); }
+  button:disabled { opacity: .5; cursor: wait; }
+  main { padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1400px; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+    padding: 1rem 1.1rem; box-shadow: 0 1px 0 rgba(28,42,42,.06);
+  }
+  .card h2 {
+    font-family: var(--mono); font-size: .74rem; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); margin: 0 0 .75rem; display: flex; justify-content: space-between; align-items: center;
+  }
+  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; }
+  .span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; }
+  .span-3 { grid-column: span 3; }
+  @media (max-width: 900px) { .span-8,.span-6,.span-4,.span-3 { grid-column: span 12; } }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; }
+  .kpi { border-left: 3px solid var(--accent); padding: .25rem .7rem; }
+  .kpi .v { font-family: var(--mono); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .pill {
+    display: inline-block; padding: .1rem .45rem; border-radius: 99px; font-family: var(--mono);
+    font-size: .7rem; border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { text-align: left; padding: .45rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  code, .mono { font-family: var(--mono); font-size: .8rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+  .row label { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+  pre {
+    background: #1c2a2a; color: #e9efe6; padding: .8rem; border-radius: 3px; overflow: auto;
+    font-family: var(--mono); font-size: .78rem; max-height: 280px;
+  }
+  .muted { color: var(--muted); font-size: .82rem; }
+  .empty { color: var(--muted); font-style: italic; padding: .4rem 0; }
+  .toast {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; max-width: 460px; z-index: 10;
+    background: var(--ink); color: #f8f5ec; padding: .75rem 1rem; border-radius: 3px;
+    font-family: var(--mono); font-size: .78rem; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    display: none; white-space: pre-wrap;
+  }
+  .toast.show { display: block; }
+  .toast.err { background: var(--bad); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>tg-s3 <span style="font-family:var(--mono);font-size:.8rem;font-weight:400;vertical-align:middle;">operator console</span></h1>
+    <div class="sub">S3 gateway · Telegram-backed storage · experimental</div>
+  </div>
+  <form class="authbar" id="authForm">
+    <input id="token" type="password" placeholder="MANAGEMENT_ADMIN_TOKEN" autocomplete="off" style="min-width:260px">
+    <button class="primary" type="submit">Connect</button>
+    <button type="button" id="refreshBtn">Refresh</button>
+  </form>
+</header>
+
+<main>
+  <div id="gate" class="card span-12" style="margin-bottom:1rem">
+    <h2>Authentication</h2>
+    <p class="muted">Enter the management admin token to load live status, access keys, Telegram accounts, jobs, and audit events. The token is kept only in this tab's session storage.</p>
+  </div>
+
+  <div class="grid" id="app" style="display:none">
+    <section class="card span-12">
+      <h2>Overview <span id="backendPill" class="pill"></span></h2>
+      <div class="kpis" id="kpis"></div>
+      <div class="row" style="margin-top:1rem;margin-bottom:0">
+        <span id="encPill" class="pill"></span>
+        <span id="pausePill" class="pill"></span>
+        <button id="togglePause">Toggle uploads pause</button>
+        <button id="reconcileAll">Run full reconciliation</button>
+      </div>
+    </section>
+
+    <section class="card span-6">
+      <h2>Users &amp; access keys</h2>
+      <form class="row" id="userForm">
+        <input id="userEmail" type="email" placeholder="user@example.com" required>
+        <button class="accent" type="submit">Create user</button>
+      </form>
+      <div id="users"></div>
+    </section>
+
+    <section class="card span-6">
+      <h2>Buckets &amp; channels</h2>
+      <div id="buckets"></div>
+    </section>
+
+    <section class="card span-6">
+      <h2>Telegram storage accounts</h2>
+      <div id="accounts"></div>
+      <details style="margin-top:.75rem">
+        <summary class="muted" style="cursor:pointer">Connect a Telegram account (MTProto)</summary>
+        <form id="loginForm" style="margin-top:.6rem">
+          <div class="row">
+            <input id="loginLabel" placeholder="Label (e.g. storage-1)">
+            <input id="loginPhone" placeholder="+15551234567" required>
+            <button class="accent" type="submit">Send login code</button>
+          </div>
+          <div id="loginStep" style="display:none">
+            <div class="row">
+              <input id="loginCode" placeholder="Telegram login code" autocomplete="one-time-code">
+              <button type="submit" id="codeBtn" form="loginCodeForm">Submit code</button>
+            </div>
+            <form id="loginCodeForm" class="row" style="display:none"></form>
+            <form id="loginPassForm" class="row" style="display:none">
+              <input id="loginPassword" type="password" placeholder="Two-factor password" autocomplete="current-password">
+              <button type="submit">Submit password</button>
+            </form>
+            <div id="loginHint" class="muted"></div>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <section class="card span-6">
+      <h2>Sign a presigned URL</h2>
+      <form id="presignForm">
+        <div class="split">
+          <input id="psKey" placeholder="Access key id (TGS3…)" required>
+          <select id="psMethod"><option>GET</option><option>PUT</option><option>HEAD</option><option>DELETE</option></select>
+        </div>
+        <div class="split" style="margin-top:.5rem">
+          <input id="psBucket" placeholder="bucket" required>
+          <input id="psObject" placeholder="object/key.txt" required>
+        </div>
+        <div class="row" style="margin-top:.5rem">
+          <label>Expires (s)</label><input id="psExpires" type="number" value="3600" min="1" max="604800" style="width:110px">
+          <button class="accent" type="submit">Generate URL</button>
+        </div>
+      </form>
+      <pre id="presignOut" style="display:none"></pre>
+    </section>
+
+    <section class="card span-8">
+      <h2>Background jobs <button id="refreshJobs">Refresh</button></h2>
+      <div id="jobs"></div>
+    </section>
+
+    <section class="card span-4">
+      <h2>Recent audit events</h2>
+      <div id="audit"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtBytes = (n) => {
+  n = Number(n || 0);
+  const u = ['B','KiB','MiB','GiB','TiB']; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
+};
+const fmtTime = (t) => t ? new Date(t).toLocaleString() : '—';
+let token = sessionStorage.getItem('tgs3_token') || '';
+let state = null;
+let pendingLoginToken = null;
+
+function toast(msg, isErr) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.className = 'toast', 4500);
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({'Authorization': 'Bearer ' + token}, opts.body ? {'Content-Type': 'application/json'} : {}, opts.headers || {});
+  const res = await fetch(path, {method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined});
+  if (res.status === 204) return null;
+  const ct = res.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await res.json() : await res.text();
+  if (!res.ok) {
+    let msg = typeof data === 'string' ? data : (data && data.error ? data.error.message : res.statusText);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function loadAll() {
+  if (!token) return;
+  try {
+    state = await api('/api/v1/status');
+    sessionStorage.setItem('tgs3_token', token);
+    $('app').style.display = '';
+    $('gate').style.display = 'none';
+    const [users, buckets, accounts, jobs, audit] = await Promise.all([
+      api('/api/v1/users'),
+      api('/api/v1/buckets'),
+      api('/api/v1/telegram/accounts'),
+      api('/api/v1/jobs?limit=40'),
+      api('/api/v1/audit?limit=25'),
+    ]);
+    renderStatus(state);
+    renderUsers(users.users || []);
+    renderBuckets(buckets.buckets || [], state);
+    renderAccounts(accounts.accounts || [], state);
+    renderJobs(jobs.jobs || []);
+    renderAudit(audit.events || []);
+  } catch (e) {
+    $('gate').style.display = '';
+    $('app').style.display = 'none';
+    toast(e.message, true);
+  }
+}
+
+function renderStatus(s) {
+  const st = s.stats || {};
+  const enc = s.storage_encryption || {};
+  $('backendPill').textContent = s.backend || '';
+  $('backendPill').className = 'pill ' + (s.backend === 'telegram' ? 'good' : '');
+  $('encPill').textContent = enc.enabled ? ('encryption: ' + (enc.algorithm || 'on')) : 'encryption: disabled (plaintext)';
+  $('encPill').className = 'pill ' + (enc.enabled ? 'good' : 'warn');
+  $('pausePill').textContent = s.uploads_paused ? 'uploads paused' : 'uploads active';
+  $('pausePill').className = 'pill ' + (s.uploads_paused ? 'warn' : 'good');
+  $('togglePause').textContent = s.uploads_paused ? 'Resume uploads' : 'Pause uploads';
+  const kpis = [
+    ['objects', st.objects], ['degraded', st.objects_degraded], ['logical size', fmtBytes(st.logical_bytes)],
+    ['backend size', fmtBytes(st.estimated_backend_bytes)], ['chunks', st.chunks],
+    ['active uploads', st.uploads_active], ['buckets', st.buckets], ['channels', st.storage_channels],
+    ['staging in use', fmtBytes(st.staging_bytes_in_use)],
+  ];
+  $('kpis').innerHTML = kpis.map(([l, v]) => `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+}
+
+function renderUsers(users) {
+  if (!users.length) { $('users').innerHTML = '<div class="empty">No users yet. Create one to issue S3 access keys.</div>'; return; }
+  $('users').innerHTML = users.map(u => `
+    <div style="border-top:1px solid var(--line);padding:.55rem 0" data-user="${esc(u.id)}">
+      <div class="row" style="margin-bottom:.35rem;justify-content:space-between">
+        <span><strong>${esc(u.email)}</strong> <span class="pill ${u.status === 'active' ? 'good' : 'bad'}">${esc(u.status)}</span></span>
+        <span>
+          <button data-action="newkey" data-user="${esc(u.id)}">New key</button>
+          <button data-action="toggleuser" data-user="${esc(u.id)}" data-status="${u.status === 'active' ? 'disabled' : 'active'}">${u.status === 'active' ? 'Disable' : 'Enable'}</button>
+        </span>
+      </div>
+      <div class="keys" data-keys="${esc(u.id)}" data-loaded="0"></div>
+    </div>`).join('');
+  users.forEach(u => loadKeys(u.id));
+}
+
+async function loadKeys(userID) {
+  try {
+    const data = await api(`/api/v1/users/${userID}/access-keys`);
+    const el = document.querySelector(`[data-keys="${userID}"]`);
+    if (!el) return;
+    const keys = data.access_keys || [];
+    el.innerHTML = keys.length ? `<table><tr><th>Access key id</th><th>Description</th><th>Status</th><th>Last used</th><th></th></tr>` +
+      keys.map(k => `<tr><td class="mono">${esc(k.access_key_id)}</td><td>${esc(k.description)}</td>
+        <td><span class="pill ${k.status === 'active' ? 'good' : 'bad'}">${esc(k.status)}</span></td>
+        <td class="mono">${esc(fmtTime(k.last_used_at))}</td>
+        <td>${k.status === 'active' ? `<button class="danger" data-action="revokekey" data-key="${esc(k.access_key_id)}">Revoke</button>` : ''}</td></tr>`).join('') + `</table>`
+      : '<div class="empty" style="font-size:.8rem">No access keys.</div>';
+    el.dataset.loaded = '1';
+  } catch (e) { /* ignore per-user load errors */ }
+}
+
+function renderBuckets(buckets, s) {
+  if (!buckets.length) { $('buckets').innerHTML = '<div class="empty">No buckets. Create one with any S3 client.</div>'; return; }
+  $('buckets').innerHTML = `<table><tr><th>Name</th><th>Region</th><th>Created</th></tr>` +
+    buckets.map(b => `<tr><td class="mono">${esc(b.name)}</td><td>${esc(b.region)}</td><td class="mono">${esc(fmtTime(b.created_at))}</td></tr>`).join('') + `</table>`;
+}
+
+function renderAccounts(accounts, s) {
+  const boxes = [];
+  if (s.backend !== 'telegram') boxes.push(`<div class="muted">Telegram backend is not active (STORAGE_BACKEND=${esc(s.backend)}).</div>`);
+  if (!accounts.length) {
+    boxes.push('<div class="empty">No Telegram storage accounts. Use the form below to authorize an MTProto user account.</div>');
+  } else {
+    boxes.push(`<table><tr><th>Label</th><th>Status</th><th>User</th><th>Last connected</th><th></th></tr>` +
+      accounts.map(a => `<tr>
+        <td><strong>${esc(a.label)}</strong><div class="muted mono">${esc(a.id)}</div>${a.last_error ? `<div class="muted bad">${esc(a.last_error)}</div>` : ''}</td>
+        <td><span class="pill ${a.connected ? 'good' : 'warn'}">${esc(a.connected ? 'connected' : a.status)}</span></td>
+        <td>${esc(a.username || '')}<div class="muted mono">${esc(a.telegram_user_id || '')}</div></td>
+        <td class="mono">${esc(fmtTime(a.last_connected_at))}</td>
+        <td>
+          <button data-tg="health" data-id="${esc(a.id)}">Health</button>
+          ${a.status === 'active' ? `<button data-tg="disconnect" data-id="${esc(a.id)}">Disconnect</button>` : ''}
+          ${a.status === 'disconnected' || a.status === 'error' ? `<button data-tg="reconnect" data-id="${esc(a.id)}">Reconnect</button>` : ''}
+          <button class="danger" data-tg="revoke" data-id="${esc(a.id)}">Revoke</button>
+        </td></tr>`).join('') + `</table>`);
+  }
+  $('accounts').innerHTML = boxes.join('');
+}
+
+function renderJobs(jobs) {
+  if (!jobs.length) { $('jobs').innerHTML = '<div class="empty">No jobs yet.</div>'; return; }
+  $('jobs').innerHTML = `<table><tr><th>Type</th><th>Status</th><th>Attempts</th><th>Available</th><th>Last error</th><th></th></tr>` +
+    jobs.map(j => `<tr>
+      <td class="mono">${esc(j.job_type)}<div class="muted mono">${esc(j.id.slice(0, 8))}</div></td>
+      <td><span class="pill ${j.status === 'succeeded' ? 'good' : j.status === 'failed' ? 'bad' : j.status === 'running' ? 'warn' : ''}">${esc(j.status)}</span></td>
+      <td class="mono">${esc(j.attempts)}/${esc(j.max_attempts)}</td>
+      <td class="mono">${esc(fmtTime(j.available_at))}</td>
+      <td class="mono" style="max-width:280px;word-break:break-word">${esc(j.last_error || '')}</td>
+      <td>${j.status === 'failed' ? `<button data-job="retry" data-id="${esc(j.id)}">Retry</button>` : ''}${j.status === 'pending' ? `<button data-job="cancel" data-id="${esc(j.id)}">Cancel</button>` : ''}</td>
+    </tr>`).join('') + `</table>`;
+}
+
+function renderAudit(events) {
+  if (!events.length) { $('audit').innerHTML = '<div class="empty">No audit events yet.</div>'; return; }
+  $('audit').innerHTML = events.map(e => `<div style="border-top:1px solid var(--line);padding:.45rem 0">
+    <div class="mono" style="font-size:.76rem"><strong>${esc(e.action)}</strong></div>
+    <div class="muted" style="font-size:.76rem">${esc(e.actor)} · ${esc(e.resource_id)} · ${esc(fmtTime(e.created_at))}</div>
+  </details></div>`).join('').replaceAll('</details>', '');
+}
+
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  token = $('token').value.trim();
+  if (!token) { toast('Token is required', true); return; }
+  sessionStorage.setItem('tgs3_token', token);
+  await loadAll();
+});
+$('refreshBtn').addEventListener('click', loadAll);
+$('refreshJobs').addEventListener('click', loadAll);
+if (token) { $('token').value = token; loadAll(); }
+
+$('userForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const u = await api('/api/v1/users', {method: 'POST', body: {email: $('userEmail').value.trim()}});
+    $('userEmail').value = '';
+    toast('Created user ' + u.email);
+    await loadAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('users').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const action = btn.dataset.action;
+  try {
+    if (action === 'newkey') {
+      const key = await api(`/api/v1/users/${btn.dataset.user}/access-keys`, {method: 'POST', body: {description: 'created via console'}});
+      toast(`Access key created (secret shown once):\n${key.access_key_id}\n${key.secret_access_key}`);
+      await loadKeys(btn.dataset.user);
+    } else if (action === 'toggleuser') {
+      await api(`/api/v1/users/${btn.dataset.user}`, {method: 'PATCH', body: {status: btn.dataset.status}});
+      await loadAll();
+    } else if (action === 'revokekey') {
+      if (!confirm('Revoke access key ' + btn.dataset.key + '?')) return;
+      await api(`/api/v1/access-keys/${encodeURIComponent(btn.dataset.key)}`, {method: 'DELETE'});
+      toast('Access key revoked');
+      await loadAll();
+    }
+  } catch (err) { toast(err.message, true); }
+});
+
+$('togglePause').addEventListener('click', async () => {
+  if (!state) return;
+  try {
+    await api('/api/v1/system/uploads-pause', {method: 'POST', body: {paused: !state.uploads_paused}});
+    toast(state.uploads_paused ? 'Uploads resumed' : 'New uploads paused');
+    await loadAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('reconcileAll').addEventListener('click', async () => {
+  try {
+    const res = await api('/api/v1/reconcile', {method: 'POST', body: {}});
+    toast(`Reconciliation enqueued ${res.enqueued} job(s)`);
+    await loadAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+$('accounts').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-tg]'); if (!btn) return;
+  const id = btn.dataset.id, action = btn.dataset.tg;
+  if (action === 'revoke' && !confirm('Revoke this Telegram account session? This logs out the backend account.')) return;
+  try {
+    btn.disabled = true;
+    await api(`/api/v1/telegram/accounts/${id}/${action}`, {method: 'POST'});
+    toast('Telegram account action: ' + action);
+    await loadAll();
+  } catch (err) { toast(err.message, true); }
+  finally { btn.disabled = false; }
+});
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/v1/telegram/login/start', {method: 'POST', body: {label: $('loginLabel').value.trim(), phone: $('loginPhone').value.trim()}});
+    pendingLoginToken = res.token;
+    $('loginStep').style.display = '';
+    $('loginHint').textContent = res.state === 'code_required' ? 'Telegram sent a login code.' : (res.hint ? 'Hint: ' + res.hint : '');
+    $('loginPassForm').style.display = res.state === 'password_required' ? 'flex' : 'none';
+    toast('Login session started (' + res.state + ')');
+  } catch (err) { toast(err.message, true); }
+});
+
+$('loginCodeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!pendingLoginToken) { toast('Start a login first', true); return; }
+  try {
+    const res = await api('/api/v1/telegram/login/code', {method: 'POST', body: {token: pendingLoginToken, code: $('loginCode').value.trim()}});
+    await loginProgress(res);
+  } catch (err) { toast(err.message, true); }
+});
+
+$('loginPassForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!pendingLoginToken) { toast('Start a login first', true); return; }
+  try {
+    const res = await api('/api/v1/telegram/login/password', {method: 'POST', body: {token: pendingLoginToken, password: $('loginPassword').value}});
+    $('loginPassword').value = '';
+    await loginProgress(res);
+  } catch (err) { toast(err.message, true); }
+});
+
+async function loginProgress(res) {
+  if (res.state === 'connected') {
+    pendingLoginToken = null;
+    $('loginStep').style.display = 'none';
+    $('loginPhone').value = '';
+    toast('Telegram account connected');
+    await loadAll();
+    return;
+  }
+  $('loginHint').textContent = res.hint ? 'Hint: ' + res.hint : 'Additional login step required.';
+  $('loginPassForm').style.display = res.state === 'password_required' ? 'flex' : 'none';
+  toast('Next login step: ' + res.state);
+}
+
+$('presignForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/v1/presign', {method: 'POST', body: {
+      access_key_id: $('psKey').value.trim(), method: $('psMethod').value,
+      bucket: $('psBucket').value.trim(), key: $('psObject').value.trim(),
+      expires_seconds: Number($('psExpires').value || 3600),
+    }});
+    $('presignOut').style.display = 'block';
+    $('presignOut').textContent = res.method + ' ' + res.url;
+  } catch (err) { toast(err.message, true); }
+});
+
+$('jobs').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-job]'); if (!btn) return;
+  try {
+    await api(`/api/v1/jobs/${btn.dataset.id}/${btn.dataset.job}`, {method: 'POST'});
+    toast('Job ' + btn.dataset.job + ' requested');
+    await loadAll();
+  } catch (err) { toast(err.message, true); }
+});
+// Keep submit handlers accessible for code-step submission via Enter.
+$('loginCode').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('loginCodeForm').dispatchEvent(new Event('submit', {cancelable: true})); }
+});
+</script>
+</body>
+</html>
