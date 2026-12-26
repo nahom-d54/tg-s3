@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/storage/backend"
-	"github.com/nahom/tg-s3/internal/storage/manifest"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/manifest"
 )
 
 // VerifyResult describes the outcome of reconciling one object with the backend.

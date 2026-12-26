@@ -12,22 +12,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nahom/tg-s3/internal/testutil"
+	"github.com/nahom-d54/tg-s3/internal/testutil"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/nahom/tg-s3/internal/auth"
-	"github.com/nahom/tg-s3/internal/config"
-	"github.com/nahom/tg-s3/internal/database"
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/management"
-	"github.com/nahom/tg-s3/internal/observability"
-	"github.com/nahom/tg-s3/internal/s3"
-	"github.com/nahom/tg-s3/internal/security"
-	"github.com/nahom/tg-s3/internal/storage/backend/filesystem"
-	"github.com/nahom/tg-s3/internal/storage/core"
-	"github.com/nahom/tg-s3/internal/storage/encryption"
+	"github.com/nahom-d54/tg-s3/internal/auth"
+	"github.com/nahom-d54/tg-s3/internal/config"
+	"github.com/nahom-d54/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/management"
+	"github.com/nahom-d54/tg-s3/internal/observability"
+	"github.com/nahom-d54/tg-s3/internal/s3"
+	"github.com/nahom-d54/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend/filesystem"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/encryption"
 )
 
 func TestManagementAPI(t *testing.T) {

@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/nahom/tg-s3/security/advisories/new
+    url: https://github.com/nahom-d54/tg-s3/security/advisories/new
     about: Report security issues privately. Do not open public issues for vulnerabilities.
   - name: Documentation
-    url: https://github.com/nahom/tg-s3/tree/main/docs
+    url: https://github.com/nahom-d54/tg-s3/tree/main/docs
     about: Read architecture, security, S3 compatibility, operations, Telegram backend, and recovery docs.
   - name: Support guide
-    url: https://github.com/nahom/tg-s3/blob/main/SUPPORT.md
+    url: https://github.com/nahom-d54/tg-s3/blob/main/SUPPORT.md
     about: Learn what information to include and how to get help.

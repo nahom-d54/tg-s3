@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nahom/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
 )
 
 const maxUserMetadataBytes = 8 * 1024

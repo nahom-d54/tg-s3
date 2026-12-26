@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nahom/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
 )
 
 func (s *Server) handleCreateMultipartUpload(w http.ResponseWriter, r *http.Request, bucket, key string) {

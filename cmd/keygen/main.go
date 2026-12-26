@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nahom/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/security"
 )
 
 func main() {

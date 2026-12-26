@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nahom/tg-s3/internal/testutil"
+	"github.com/nahom-d54/tg-s3/internal/testutil"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -26,15 +26,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/internal/auth"
-	"github.com/nahom/tg-s3/internal/database"
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/s3"
-	"github.com/nahom/tg-s3/internal/s3/sigv4"
-	"github.com/nahom/tg-s3/internal/security"
-	"github.com/nahom/tg-s3/internal/storage/backend/filesystem"
-	"github.com/nahom/tg-s3/internal/storage/core"
-	"github.com/nahom/tg-s3/internal/storage/encryption"
+	"github.com/nahom-d54/tg-s3/internal/auth"
+	"github.com/nahom-d54/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/s3"
+	"github.com/nahom-d54/tg-s3/internal/s3/sigv4"
+	"github.com/nahom-d54/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend/filesystem"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/encryption"
 )
 
 type s3TestEnv struct {

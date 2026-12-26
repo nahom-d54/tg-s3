@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nahom/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
 )
 
 var errNoBucketChannel = errors.New("bucket has no storage channel binding")

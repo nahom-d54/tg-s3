@@ -21,7 +21,7 @@ import (
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 
-	"github.com/nahom/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
 )
 
 const (

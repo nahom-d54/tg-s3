@@ -17,10 +17,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/storage/backend"
-	"github.com/nahom/tg-s3/internal/storage/chunking"
-	"github.com/nahom/tg-s3/internal/storage/encryption"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/chunking"
+	"github.com/nahom-d54/tg-s3/internal/storage/encryption"
 )
 
 // Sentinel errors mapped to S3 error responses by the gateway.

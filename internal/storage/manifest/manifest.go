@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/internal/storage/encryption"
+	"github.com/nahom-d54/tg-s3/internal/storage/encryption"
 )
 
 // CurrentVersion is the manifest format version.

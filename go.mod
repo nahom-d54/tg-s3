@@ -1,4 +1,4 @@
-module github.com/nahom/tg-s3
+module github.com/nahom-d54/tg-s3
 
 go 1.26.0
 

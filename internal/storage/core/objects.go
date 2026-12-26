@@ -16,8 +16,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
 )
 
 // PutInput describes a single-request PutObject upload.

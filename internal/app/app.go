@@ -8,17 +8,17 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/internal/auth"
-	"github.com/nahom/tg-s3/internal/config"
-	"github.com/nahom/tg-s3/internal/database"
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/observability"
-	"github.com/nahom/tg-s3/internal/security"
-	"github.com/nahom/tg-s3/internal/storage/backend"
-	"github.com/nahom/tg-s3/internal/storage/backend/filesystem"
-	"github.com/nahom/tg-s3/internal/storage/backend/telegram"
-	"github.com/nahom/tg-s3/internal/storage/core"
-	"github.com/nahom/tg-s3/internal/storage/encryption"
+	"github.com/nahom-d54/tg-s3/internal/auth"
+	"github.com/nahom-d54/tg-s3/internal/config"
+	"github.com/nahom-d54/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/observability"
+	"github.com/nahom-d54/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend/filesystem"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend/telegram"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/encryption"
 )
 
 // Components holds wired runtime dependencies.

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/migrations"
+	"github.com/nahom-d54/tg-s3/migrations"
 )
 
 const migrationLockID int64 = 0x74677333 // "tgs3"

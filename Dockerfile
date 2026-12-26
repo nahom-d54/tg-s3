@@ -8,10 +8,10 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath \
-      -ldflags="-s -w -X github.com/nahom/tg-s3/internal/version.Version=${VERSION}" \
+      -ldflags="-s -w -X github.com/nahom-d54/tg-s3/internal/version.Version=${VERSION}" \
       -o /out/tg-s3-server ./cmd/server && \
     CGO_ENABLED=0 go build -trimpath \
-      -ldflags="-s -w -X github.com/nahom/tg-s3/internal/version.Version=${VERSION}" \
+      -ldflags="-s -w -X github.com/nahom-d54/tg-s3/internal/version.Version=${VERSION}" \
       -o /out/tg-s3-worker ./cmd/worker && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/tg-s3-migrate ./cmd/migrate && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/tg-s3-keygen ./cmd/keygen && \

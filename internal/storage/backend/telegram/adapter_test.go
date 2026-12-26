@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nahom/tg-s3/internal/testutil"
+	"github.com/nahom-d54/tg-s3/internal/testutil"
 
 	"github.com/google/uuid"
 	"github.com/gotd/td/session"
 	"github.com/gotd/td/tg"
 
-	"github.com/nahom/tg-s3/internal/database"
-	"github.com/nahom/tg-s3/internal/security"
-	"github.com/nahom/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
 )
 
 func backendChannel(ref, accessHash string) backend.Channel {

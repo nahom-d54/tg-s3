@@ -12,12 +12,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/nahom/tg-s3/internal/auth"
-	"github.com/nahom/tg-s3/internal/jobs"
-	"github.com/nahom/tg-s3/internal/s3/sigv4"
-	"github.com/nahom/tg-s3/internal/storage/backend/telegram"
-	"github.com/nahom/tg-s3/internal/storage/core"
-	"github.com/nahom/tg-s3/internal/storage/manifest"
+	"github.com/nahom-d54/tg-s3/internal/auth"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/s3/sigv4"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend/telegram"
+	"github.com/nahom-d54/tg-s3/internal/storage/core"
+	"github.com/nahom-d54/tg-s3/internal/storage/manifest"
 )
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {

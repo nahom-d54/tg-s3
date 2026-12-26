@@ -1,7 +1,7 @@
 GO      ?= go
 BIN_DIR ?= bin
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/nahom/tg-s3/internal/version.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/nahom-d54/tg-s3/internal/version.Version=$(VERSION)
 
 .PHONY: build test test-race test-integration vet fmt keys migrate-up migrate-down migrate-status \
         run docker-build up down logs backup restore clean

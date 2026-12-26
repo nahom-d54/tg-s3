@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nahom/tg-s3/internal/s3/sigv4"
+	"github.com/nahom-d54/tg-s3/internal/s3/sigv4"
 )
 
 func signingKeyForTest(secret, date, region, service string) []byte {

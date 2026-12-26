@@ -8,10 +8,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nahom/tg-s3/internal/app"
-	"github.com/nahom/tg-s3/internal/config"
-	"github.com/nahom/tg-s3/internal/observability"
-	"github.com/nahom/tg-s3/internal/worker"
+	"github.com/nahom-d54/tg-s3/internal/app"
+	"github.com/nahom-d54/tg-s3/internal/config"
+	"github.com/nahom-d54/tg-s3/internal/observability"
+	"github.com/nahom-d54/tg-s3/internal/worker"
 )
 
 func main() {

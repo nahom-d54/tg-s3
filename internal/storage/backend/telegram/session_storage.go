@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nahom/tg-s3/internal/security"
+	"github.com/nahom-d54/tg-s3/internal/security"
 )
 
 func accountAAD(prefix string, accountID uuid.UUID) []byte {

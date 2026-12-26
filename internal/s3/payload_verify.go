@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/nahom/tg-s3/internal/s3/sigv4"
+	"github.com/nahom-d54/tg-s3/internal/s3/sigv4"
 )
 
 type payloadVerifier struct {

@@ -5,13 +5,13 @@ import (
 	"os"
 	"testing"
 
-	"github.com/nahom/tg-s3/internal/testutil"
+	"github.com/nahom-d54/tg-s3/internal/testutil"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/nahom/tg-s3/internal/database"
-	"github.com/nahom/tg-s3/internal/jobs"
+	"github.com/nahom-d54/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/jobs"
 )
 
 func TestQueueLifecycle(t *testing.T) {

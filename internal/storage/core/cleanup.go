@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nahom/tg-s3/internal/storage/backend"
+	"github.com/nahom-d54/tg-s3/internal/storage/backend"
 )
 
 // DeleteChunkLocators deletes backend documents for the locators. Missing

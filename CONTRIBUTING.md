@@ -29,7 +29,7 @@ Requirements: Go 1.26+, PostgreSQL 15+ (17 recommended), Docker for integration
 tests/Compose, and `gofmt`/`go vet`.
 
 ```bash
-git clone https://github.com/nahom/tg-s3.git
+git clone https://github.com/nahom-d54/tg-s3.git
 cd tg-s3
 
 # Unit tests (PostgreSQL integration tests skip automatically)

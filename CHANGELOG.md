@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
 ### Added
 
 - S3-compatible gateway implementing SigV4 header and presigned query
@@ -57,6 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formatting check in CI, Dependabot configuration, issue/PR templates,
   `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`,
   `AGENTS.md`, and this changelog.
+- Repository/module path, documentation links, and release metadata aligned to
+  `github.com/nahom-d54/tg-s3`.
 
 ### Fixed
 
@@ -79,4 +83,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   logging secrets, login codes/passwords, session material, or presigned
   signatures.
 
-[Unreleased]: https://github.com/nahom/tg-s3/commits/main
+[Unreleased]: https://github.com/nahom-d54/tg-s3/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nahom-d54/tg-s3/releases/tag/v0.1.0

@@ -12,12 +12,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nahom/tg-s3/internal/app"
-	"github.com/nahom/tg-s3/internal/config"
-	"github.com/nahom/tg-s3/internal/management"
-	"github.com/nahom/tg-s3/internal/observability"
-	"github.com/nahom/tg-s3/internal/s3"
-	"github.com/nahom/tg-s3/internal/version"
+	"github.com/nahom-d54/tg-s3/internal/app"
+	"github.com/nahom-d54/tg-s3/internal/config"
+	"github.com/nahom-d54/tg-s3/internal/management"
+	"github.com/nahom-d54/tg-s3/internal/observability"
+	"github.com/nahom-d54/tg-s3/internal/s3"
+	"github.com/nahom-d54/tg-s3/internal/version"
 )
 
 func main() {

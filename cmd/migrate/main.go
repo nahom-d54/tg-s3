@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nahom/tg-s3/internal/database"
+	"github.com/nahom-d54/tg-s3/internal/database"
 )
 
 func main() {

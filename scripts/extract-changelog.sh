@@ -20,5 +20,6 @@ awk -v ver="$version" '
     next
   }
   found && index($0, "## [") == 1 { exit }
+  found && /^\[[^]]+\]: / { exit }
   found { print }
 ' "$file"
