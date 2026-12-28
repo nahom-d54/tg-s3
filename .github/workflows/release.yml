@@ -123,7 +123,7 @@ jobs:
           (cd dist && sha256sum tg-s3_* > SHA256SUMS)
           ls -lh dist
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           body_path: release-notes.md
           prerelease: ${{ contains(github.ref_name, '-') }}
